@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3EFE6">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Calculadora, contador de billetes y monedas y convertidor de guaraníes a dólares. Funciona sin conexión.">
+<title>Guaraní · Calculadora, contador y dólar</title>
+<style>
+  :root {
+    --bg: #F3EFE6;
+    --surface: #FFFDF9;
+    --ink: #15241F;
+    --ink-2: #30423B;
+    --muted: #5F6C66;
+    --line: rgba(21, 36, 31, .09);
+    --primary: #0F6B54;
+    --primary-dark: #0B4E3D;
+    --accent: #D43D33;
+    --gold: #E8BE63;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(900px 420px at 50% -150px, rgba(232, 190, 99, .26), transparent 70%),
+      radial-gradient(600px 360px at 105% 18%, rgba(15, 107, 84, .10), transparent 70%),
+      linear-gradient(180deg, #F6F2EA 0%, #F0EBE1 100%);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  button, input { font: inherit; }
+  button { -webkit-appearance: none; appearance: none; }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding:
+      calc(16px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px))
+      calc(26px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  /* ---------- Encabezado ---------- */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-mark {
+    position: relative;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    padding-bottom: 4px;
+    color: #FFFDF7;
+    font-size: 1.48rem;
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(145deg, #E44A3F, #BC2723);
+    box-shadow: 0 10px 22px -10px rgba(188, 39, 35, .8), inset 0 1px 0 rgba(255, 255, 255, .35);
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    bottom: 8px;
+    height: 3px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #FFFDF7 0 48%, #4C7BE8 48% 100%);
+  }
+  .brand-text { min-width: 0; }
+  .brand-text h1 {
+    margin: 0;
+    font-size: 1.24rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.03em;
+  }
+  .brand-text p {
+    margin: 3px 0 0;
+    font-size: .72rem;
+    color: var(--muted);
+    letter-spacing: .01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .currency-pill {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(21, 36, 31, .12);
+    background: rgba(255, 253, 249, .55);
+    color: var(--ink-2);
+    font-size: .68rem;
+    font-weight: 750;
+    letter-spacing: .08em;
+  }
+
+  /* ---------- Pestañas de modo ---------- */
+  .mode-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+    margin-bottom: 16px;
+    border-radius: 18px;
+    background: #E8E2D5;
+    border: 1px solid rgba(21, 36, 31, .06);
+    box-shadow: inset 0 1px 3px rgba(21, 36, 31, .07);
+    isolation: isolate;
+  }
+  .tab-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 2px 5px rgba(21, 36, 31, .10), 0 9px 18px -12px rgba(21, 36, 31, .35);
+    transition: transform .3s cubic-bezier(.22, .8, .28, 1);
+    will-change: transform;
+  }
+  .mode-tabs[data-active="count"] .tab-thumb { transform: translateX(100%); }
+  .mode-tabs[data-active="dolar"] .tab-thumb { transform: translateX(200%); }
+  .mode-tab {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: 680;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: color .2s ease;
+  }
+  .mode-tab svg { display: none; width: 17px; height: 17px; flex: 0 0 auto; }
+  .mode-tab.is-active { color: var(--ink); }
+  .mode-tab.is-active svg { color: var(--primary); }
+  .mode-tab:focus-visible,
+  .key:focus-visible,
+  .step-btn:focus-visible,
+  .icon-btn:focus-visible,
+  .toast-action:focus-visible {
+    outline: 3px solid rgba(15, 107, 84, .38);
+    outline-offset: 2px;
+  }
+  .tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: .63rem;
+    font-weight: 780;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel { animation: panelIn .24s ease both; }
+  @keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ---------- Calculadora ---------- */
+  .calc-display {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 126px;
+    margin-bottom: 11px;
+    padding: 16px 20px 15px;
+    border-radius: 26px;
+    overflow: hidden;
+    color: #FFFDF7;
+    background: linear-gradient(145deg, #173E33 0%, #0D2922 55%, #0A211B 100%);
+    box-shadow: 0 22px 42px -24px rgba(10, 33, 27, .85), inset 0 1px 0 rgba(255, 255, 255, .13);
+  }
+  .calc-display::before {
+    content: "";
+    position: absolute;
+    right: -75px;
+    top: -100px;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 190, 99, .25), transparent 68%);
+    pointer-events: none;
+  }
+  .calc-display::after {
+    content: "";
+    position: absolute;
+    left: -50px;
+    bottom: -95px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(63, 160, 130, .22), transparent 68%);
+    pointer-events: none;
+  }
+  .calc-expr {
+    position: relative;
+    z-index: 1;
+    min-height: 22px;
+    text-align: right;
+    font-size: .94rem;
+    font-weight: 520;
+    line-height: 22px;
+    letter-spacing: .01em;
+    color: rgba(255, 250, 238, .58);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-result {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    text-align: right;
+    font-size: 54px;
+    font-weight: 680;
+    line-height: 1.08;
+    letter-spacing: -.045em;
+    color: #FFFDF7;
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-result.is-error {
+    font-size: 1.08rem !important;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+    color: #FFB7AE;
+    white-space: normal;
+    padding-bottom: 4px;
+  }
+
+  .calc-keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .key {
+    display: grid;
+    place-items: center;
+    height: clamp(58px, 16.2vw, 68px);
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1.5rem;
+    font-weight: 620;
+    letter-spacing: -.02em;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95),
+      0 2px 4px rgba(21, 36, 31, .06),
+      0 10px 18px -14px rgba(21, 36, 31, .35);
+    transition: transform .08s ease, filter .12s ease, background .15s ease;
+  }
+  .key:active, .key.is-pressed { transform: scale(.94); filter: brightness(.96); }
+  .key-fn {
+    background: #E9E3D7;
+    color: var(--ink-2);
+    font-size: 1.16rem;
+    font-weight: 720;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .55),
+      0 2px 4px rgba(21, 36, 31, .05),
+      0 9px 16px -14px rgba(21, 36, 31, .4);
+  }
+  .key-fn[data-action="clear"] { color: var(--accent); }
+  .key-fn svg { width: 23px; height: 23px; display: block; }
+  .key-op {
+    background: linear-gradient(160deg, #1D5646 0%, #0F3B30 100%);
+    color: #FFFDF7;
+    font-size: 1.68rem;
+    font-weight: 500;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .15),
+      0 10px 18px -12px rgba(15, 59, 48, .75);
+  }
+  .key-eq {
+    background: linear-gradient(150deg, #E45045 0%, #C7352C 100%);
+    color: #fff;
+    font-size: 1.72rem;
+    font-weight: 620;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .28),
+      0 14px 22px -12px rgba(199, 53, 44, .8);
+  }
+
+  /* ---------- Contador: total ---------- */
+  .total-sticky {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    margin: -8px 0 0;
+    padding: 8px 0 12px;
+    background: linear-gradient(to bottom, #F3EEE5 0%, #F3EEE5 84%, rgba(243, 238, 229, 0) 100%);
+  }
+  .total-card {
+    position: relative;
+    padding: 17px 17px 15px;
+    border-radius: 26px;
+    overflow: hidden;
+    color: #FFFDF7;
+    background: linear-gradient(140deg, #194D3E 0%, #0E362C 48%, #09271F 100%);
+    box-shadow: 0 22px 40px -24px rgba(10, 41, 33, .9), inset 0 1px 0 rgba(255, 255, 255, .14);
+  }
+  .total-card::before {
+    content: "";
+    position: absolute;
+    right: -80px;
+    top: -105px;
+    width: 230px;
+    height: 230px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 190, 99, .27), transparent 67%);
+    pointer-events: none;
+  }
+  .total-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+    -webkit-mask-image: linear-gradient(118deg, transparent 46%, #000 100%);
+    mask-image: linear-gradient(118deg, transparent 46%, #000 100%);
+    opacity: .38;
+    pointer-events: none;
+  }
+  .total-head, .total-amount, .total-split { position: relative; z-index: 1; }
+  .total-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .total-label {
+    margin: 2px 0 0;
+    font-size: .7rem;
+    font-weight: 760;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #EFCC7B;
+  }
+  .total-sub {
+    margin: 5px 0 0;
+    font-size: .77rem;
+    color: rgba(255, 253, 247, .72);
+    font-variant-numeric: tabular-nums;
+  }
+  .total-tools { display: flex; gap: 7px; flex: 0 0 auto; }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .09);
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .1s ease, background .15s ease, opacity .15s ease;
+  }
+  .icon-btn svg { width: 18px; height: 18px; display: block; }
+  .icon-btn:active:not(:disabled) { transform: scale(.92); background: rgba(255, 255, 255, .17); }
+  .icon-btn:disabled { opacity: .34; cursor: default; }
+  .total-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin: 9px 0 13px;
+    overflow: hidden;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .total-currency {
+    flex: 0 0 auto;
+    font-size: 1.5rem;
+    font-weight: 680;
+    color: #EFCC7B;
+    letter-spacing: -.02em;
+  }
+  #totalAmount {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 46px;
+    font-weight: 740;
+    letter-spacing: -.045em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .total-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .split-item {
+    min-width: 0;
+    padding: 9px 11px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .075);
+  }
+  .split-label {
+    display: block;
+    margin-bottom: 3px;
+    font-size: .67rem;
+    color: rgba(255, 253, 247, .62);
+  }
+  .split-item strong {
+    display: block;
+    font-size: .9rem;
+    font-weight: 660;
+    letter-spacing: -.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Contador: listas de dinero ---------- */
+  .money-section { margin-top: 20px; }
+  .total-sticky + .money-section { margin-top: 10px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 4px 10px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 790;
+    letter-spacing: -.025em;
+  }
+  .section-meta {
+    font-size: .75rem;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .section-meta strong { color: var(--ink-2); font-weight: 680; }
+  .meta-dot { margin: 0 4px; opacity: .55; }
+  .money-list { display: grid; gap: 9px; }
+
+  .money-item {
+    padding: 11px 12px 10px;
+    border-radius: 19px;
+    border: 1px solid rgba(21, 36, 31, .06);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(21, 36, 31, .04), 0 12px 26px -20px rgba(21, 36, 31, .3);
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .money-item.is-active {
+    border-color: var(--tone-border, rgba(15, 107, 84, .28));
+    box-shadow: 0 1px 2px rgba(21, 36, 31, .05), 0 14px 28px -20px var(--tone-shadow, rgba(15, 107, 84, .55));
+  }
+  .money-top { display: flex; align-items: center; gap: 10px; }
+  .money-art {
+    flex: 0 0 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .money-info { flex: 1 1 auto; min-width: 0; }
+  .money-value {
+    font-size: 1.06rem;
+    font-weight: 780;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .money-name {
+    margin-top: 2px;
+    font-size: .75rem;
+    line-height: 1.25;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .money-subtotal {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    padding-top: 2px;
+    text-align: right;
+    font-size: .85rem;
+    font-weight: 740;
+    letter-spacing: -.01em;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    transition: color .2s ease;
+  }
+  .money-item.is-active .money-subtotal { color: var(--tone-ink, var(--primary)); }
+
+  .money-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .money-hint {
+    padding-left: 2px;
+    font-size: .73rem;
+    font-weight: 560;
+    color: var(--muted);
+    letter-spacing: .01em;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    padding: 3px;
+    border-radius: 999px;
+    background: #F1ECE2;
+    border: 1px solid rgba(21, 36, 31, .05);
+  }
+  .step-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 50%;
+    background: #FFFDF9;
+    color: var(--ink);
+    font-size: 1.42rem;
+    font-weight: 560;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    box-shadow: 0 1px 2px rgba(21, 36, 31, .10), 0 4px 8px -5px rgba(21, 36, 31, .35);
+    transition: transform .09s ease, opacity .15s ease, filter .15s ease;
+  }
+  .step-btn.plus {
+    background: linear-gradient(160deg, #1D5646, #0F3B30);
+    color: #FFFDF7;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 5px 10px -5px rgba(15, 59, 48, .7);
+  }
+  .step-btn:active:not(:disabled) { transform: scale(.9); filter: brightness(.96); }
+  .step-btn:disabled { opacity: .36; cursor: default; box-shadow: none; }
+  .step-btn.plus:disabled { background: #CFC8BA; color: #fff; }
+  .count-input {
+    width: 50px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink);
+    text-align: center;
+    font-size: 1.06rem;
+    font-weight: 780;
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--primary);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .count-input:focus {
+    background: #FFFDF9;
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  /* Billete y moneda ilustrativos */
+  .note {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 62px;
+    height: 38px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    overflow: hidden;
+    color: #fff;
+    background:
+      linear-gradient(120deg, transparent 60%, rgba(255, 255, 255, .14) 60% 72%, transparent 72%),
+      linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow: 0 6px 11px -5px var(--c-shadow, rgba(21, 36, 31, .5)), inset 0 0 0 1px rgba(255, 255, 255, .24);
+    transition: transform .2s ease;
+    isolation: isolate;
+  }
+  .note::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(255, 255, 255, .48);
+    border-radius: 5px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .note::after {
+    content: "";
+    position: absolute;
+    right: -12px;
+    top: -13px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .14);
+    box-shadow: -26px 24px 0 -8px rgba(255, 255, 255, .10);
+    z-index: 0;
+  }
+  .note-symbol {
+    position: relative;
+    z-index: 2;
+    align-self: flex-start;
+    font-size: .92rem;
+    font-weight: 820;
+    line-height: 1;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .18);
+  }
+  .note-num {
+    position: relative;
+    z-index: 2;
+    font-size: 8px;
+    font-weight: 780;
+    line-height: 1;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: .96;
+  }
+  .money-item.is-active .note { transform: translateY(-1px) rotate(-2deg); }
+
+  .coin {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--coin-ink, #3A2F1B);
+    background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, var(--coin-1, #EDEFF1) 32%, var(--coin-2, #A6B1BA) 100%);
+    border: 1.5px solid rgba(255, 255, 255, .45);
+    box-shadow: 0 5px 9px -4px rgba(21, 36, 31, .5), inset 0 1px 1px rgba(255, 255, 255, .7), inset 0 -2px 3px rgba(0, 0, 0, .18);
+    font-size: 9.5px;
+    font-weight: 840;
+    letter-spacing: -.035em;
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .25);
+    transition: transform .2s ease;
+  }
+  .coin::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    border: 1px dashed rgba(0, 0, 0, .18);
+  }
+  .coin span { position: relative; z-index: 2; }
+  .coin--bi { color: #44310E; }
+  .coin--bi::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FBEBB9 0%, #DDB65C 45%, #A97C28 100%);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .55), 0 1px 2px rgba(0, 0, 0, .25);
+    z-index: 1;
+  }
+  .money-item.is-active .coin { transform: scale(1.05); }
+
+  .denom-note {
+    margin: 18px 4px 0;
+    font-size: .7rem;
+    line-height: 1.5;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ---------- Convertidor de dólares ---------- */
+  .fx-card {
+    position: relative;
+    padding: 17px 17px 15px;
+    border-radius: 26px;
+    overflow: hidden;
+    color: #FFFDF7;
+    background: linear-gradient(145deg, #173E33 0%, #0D2922 55%, #0A211B 100%);
+    box-shadow: 0 22px 42px -24px rgba(10, 33, 27, .85), inset 0 1px 0 rgba(255, 255, 255, .13);
+  }
+  .fx-card::before {
+    content: "";
+    position: absolute;
+    right: -75px;
+    top: -100px;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 190, 99, .25), transparent 68%);
+    pointer-events: none;
+  }
+  .fx-card::after {
+    content: "";
+    position: absolute;
+    left: -55px;
+    bottom: -100px;
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(63, 160, 130, .22), transparent 68%);
+    pointer-events: none;
+  }
+  .fx-head, .fx-field, .fx-swap-row, .fx-result-label, .fx-result, .fx-detail {
+    position: relative;
+    z-index: 1;
+  }
+  .fx-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 13px;
+  }
+  .fx-eyebrow {
+    margin: 0 0 4px;
+    font-size: .68rem;
+    font-weight: 760;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #EFCC7B;
+  }
+  .fx-pair {
+    margin: 0;
+    font-size: .79rem;
+    line-height: 1.3;
+    color: rgba(255, 253, 247, .74);
+  }
+  .fx-pair-arrow { padding: 0 2px; color: #EFCC7B; font-weight: 760; }
+  .fx-status {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+    padding: 6px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .075);
+    color: rgba(255, 253, 247, .82);
+    font-size: .65rem;
+    font-weight: 680;
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .fx-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #E9C978;
+    box-shadow: 0 0 0 3px rgba(233, 201, 120, .16);
+  }
+  .fx-field {
+    padding: 9px 12px 7px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .065);
+    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .fx-field:focus-within {
+    border-color: rgba(239, 204, 123, .55);
+    background: rgba(255, 255, 255, .09);
+    box-shadow: 0 0 0 3px rgba(239, 204, 123, .12);
+  }
+  .fx-label {
+    display: block;
+    margin-bottom: 1px;
+    font-size: .69rem;
+    color: rgba(255, 253, 247, .60);
+  }
+  .fx-input-row { display: flex; align-items: center; gap: 8px; }
+  .fx-currency {
+    flex: 0 0 auto;
+    padding-bottom: 2px;
+    font-size: 1.35rem;
+    font-weight: 720;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: #EFCC7B;
+  }
+  .fx-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #FFFDF7;
+    font-size: 1.68rem;
+    font-weight: 720;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+    caret-color: #EFCC7B;
+  }
+  .fx-input::placeholder { color: rgba(255, 253, 247, .3); }
+  .fx-swap-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+  }
+  .fx-swap-row::before, .fx-swap-row::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, .13);
+  }
+  .fx-swap {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .10);
+    color: #FFFDF7;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .2s ease, background .15s ease;
+  }
+  .fx-swap svg { width: 18px; height: 18px; display: block; }
+  .fx-swap:active { transform: scale(.92) rotate(180deg); background: rgba(255, 255, 255, .17); }
+  .fx-swap:focus-visible, .rate-btn:focus-visible, .quick-chip:focus-visible {
+    outline: 3px solid rgba(239, 204, 123, .55);
+    outline-offset: 2px;
+  }
+  .fx-result-label {
+    margin: 0 0 4px;
+    font-size: .69rem;
+    color: rgba(255, 253, 247, .60);
+  }
+  .fx-result {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .fx-result-symbol {
+    flex: 0 0 auto;
+    font-size: 1.25rem;
+    font-weight: 720;
+    letter-spacing: -.02em;
+    color: #EFCC7B;
+  }
+  #fxResult {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 40px;
+    font-weight: 750;
+    letter-spacing: -.045em;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #FFFDF7;
+  }
+  .fx-detail {
+    margin: 9px 0 0;
+    min-height: 17px;
+    font-size: .71rem;
+    line-height: 17px;
+    color: rgba(255, 253, 247, .58);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rate-card {
+    margin-top: 11px;
+    padding: 13px 14px 12px;
+    border-radius: 22px;
+    border: 1px solid rgba(21, 36, 31, .06);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(21, 36, 31, .04), 0 12px 26px -20px rgba(21, 36, 31, .3);
+  }
+  .rate-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+  .rate-title {
+    margin: 1px 0 0;
+    font-size: .86rem;
+    font-weight: 780;
+    letter-spacing: -.015em;
+    color: var(--ink);
+  }
+  .rate-sub {
+    margin: 3px 0 0;
+    font-size: .7rem;
+    color: var(--muted);
+  }
+  .rate-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px 0 10px;
+    border: 1px solid rgba(15, 107, 84, .16);
+    border-radius: 999px;
+    background: #E7F1EC;
+    color: var(--primary-dark);
+    font-size: .76rem;
+    font-weight: 720;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .1s ease, background .15s ease, opacity .15s ease;
+  }
+  .rate-btn svg { width: 15px; height: 15px; display: block; }
+  .rate-btn:active:not(:disabled) { transform: scale(.96); background: #DDEBE4; }
+  .rate-btn:disabled { opacity: .6; cursor: default; }
+  .rate-btn.is-loading svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rate-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border-radius: 14px;
+    border: 1px solid rgba(21, 36, 31, .05);
+    background: #F3EFE6;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .rate-row:focus-within {
+    border-color: rgba(15, 107, 84, .45);
+    background: #FFFDF9;
+    box-shadow: 0 0 0 3px rgba(15, 107, 84, .12);
+  }
+  .rate-eq {
+    flex: 0 0 auto;
+    font-size: .82rem;
+    font-weight: 650;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .rate-currency {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 1.08rem;
+    font-weight: 760;
+    color: var(--primary);
+  }
+  .rate-input {
+    flex: 0 1 140px;
+    width: 140px;
+    min-width: 0;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    text-align: right;
+    font-size: 1.2rem;
+    font-weight: 780;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--primary);
+  }
+
+  .fx-quick {
+    display: flex;
+    gap: 8px;
+    margin: 11px -4px 0;
+    padding: 2px 4px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fx-quick::-webkit-scrollbar { display: none; }
+  .quick-chip {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(21, 36, 31, .08);
+    background: rgba(255, 253, 249, .74);
+    color: var(--ink-2);
+    font-size: .78rem;
+    font-weight: 690;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    box-shadow: 0 1px 2px rgba(21, 36, 31, .04);
+    transition: transform .09s ease, background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .quick-chip:active { transform: scale(.95); }
+  .quick-chip.is-active {
+    background: #E7F1EC;
+    border-color: rgba(15, 107, 84, .30);
+    color: var(--primary-dark);
+  }
+  .fx-note {
+    margin: 10px 6px 0;
+    text-align: center;
+    font-size: .7rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ---------- Pie y avisos ---------- */
+  .app-footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: .69rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    padding: 11px 16px;
+    border-radius: 999px;
+    background: #15241F;
+    color: #FFFDF7;
+    font-size: .82rem;
+    font-weight: 620;
+    line-height: 1.25;
+    white-space: nowrap;
+    box-shadow: 0 16px 32px -12px rgba(0, 0, 0, .55);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 14px);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  .toast.has-action { padding: 7px 9px 7px 16px; }
+  .toast.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+  .toast-action {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .10);
+    color: #F0CD7C;
+    font-size: .8rem;
+    font-weight: 760;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .toast-action:active { background: rgba(255, 255, 255, .18); }
+
+  @media (max-width: 350px) {
+    .app { padding-left: 12px; padding-right: 12px; }
+    .brand-text p { font-size: .68rem; }
+    .calc-display { padding-left: 16px; padding-right: 16px; }
+    .calc-keys { gap: 8px; }
+    .key { border-radius: 17px; font-size: 1.35rem; }
+    .key-op { font-size: 1.5rem; }
+    .key-fn { font-size: 1.05rem; }
+    .total-card { padding-left: 14px; padding-right: 14px; }
+    .money-item { padding-left: 10px; padding-right: 10px; }
+    .money-art { flex-basis: 56px; }
+    .note { width: 56px; height: 36px; }
+    .money-value { font-size: 1rem; }
+    .money-subtotal { font-size: .8rem; }
+    .split-item strong { font-size: .82rem; }
+    .step-btn { width: 36px; height: 36px; }
+    .count-input { width: 42px; }
+    .fx-card, .rate-card { padding-left: 14px; padding-right: 14px; }
+    .fx-input { font-size: 1.55rem; }
+    .fx-status { display: none; }
+  }
+
+  @media (max-width: 300px) {
+    .money-art { display: none; }
+    .mode-tab { padding: 0 2px; font-size: .8rem; }
+    .fx-card, .rate-card { padding-left: 12px; padding-right: 12px; }
+    .fx-head { margin-bottom: 10px; }
+  }
+
+  @media (max-width: 350px) and (max-height: 620px) {
+    .app-header { margin-bottom: 10px; }
+    .mode-tabs { margin-bottom: 12px; }
+  }
+
+  @media (min-width: 440px) {
+    .mode-tab { gap: 6px; }
+    .mode-tab svg { display: block; }
+  }
+
+  @media (min-width: 700px) {
+    .app { padding-top: calc(28px + env(safe-area-inset-top, 0px)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">₲</div>
+      <div class="brand-text">
+        <h1>Guaraní</h1>
+        <p>Calculadora, contador y dólar</p>
+      </div>
+    </div>
+    <span class="currency-pill" aria-label="Moneda: guaraní paraguayo">PYG</span>
+  </header>
+
+  <nav class="mode-tabs" id="modeTabs" role="tablist" aria-label="Modo de uso" data-active="calc">
+    <span class="tab-thumb" aria-hidden="true"></span>
+    <button class="mode-tab is-active" id="tab-calc" type="button" role="tab" aria-selected="true" aria-controls="panel-calc" data-mode="calc">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="3" width="14" height="18" rx="3"/>
+        <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>
+      </svg>
+      <span>Calculadora</span>
+    </button>
+    <button class="mode-tab" id="tab-count" type="button" role="tab" aria-selected="false" aria-controls="panel-count" data-mode="count" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.5" y="6" width="19" height="12" rx="2.5"/>
+        <circle cx="12" cy="12" r="2.4"/>
+        <path d="M6 9.5v5M18 9.5v5"/>
+      </svg>
+      <span>Contador</span>
+      <span class="tab-badge" id="tabBadge" hidden>0</span>
+    </button>
+    <button class="mode-tab" id="tab-dolar" type="button" role="tab" aria-selected="false" aria-controls="panel-dolar" data-mode="dolar" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 6.5v11M14.8 9.2c-.6-1-1.7-1.4-2.9-1.4-1.6 0-2.8.8-2.8 2.1 0 1.4 1.2 1.9 2.9 2.3 1.7.4 2.9.9 2.9 2.4 0 1.4-1.3 2.2-3 2.2-1.4 0-2.5-.5-3.1-1.5"/>
+      </svg>
+      <span>Dólar</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ===== Modo calculadora ===== -->
+    <section class="panel" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+      <div class="calc-display" id="calcDisplay">
+        <div class="calc-expr" id="calcExpr" aria-hidden="true">&nbsp;</div>
+        <div class="calc-result" id="calcResult" aria-live="polite" aria-atomic="true">0</div>
+      </div>
+
+      <div class="calc-keys" id="calcKeys" role="group" aria-label="Teclado de calculadora">
+        <button class="key key-fn" id="k-clear" type="button" data-action="clear" aria-label="Limpiar todo">AC</button>
+        <button class="key key-fn" id="k-back" type="button" data-action="backspace" aria-label="Borrar el último dígito">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 5H8l-5 7 5 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/>
+            <path d="m17 9-6 6M11 9l6 6"/>
+          </svg>
+        </button>
+        <button class="key key-fn" id="k-percent" type="button" data-action="percent" aria-label="Porcentaje">%</button>
+        <button class="key key-op" id="k-div" type="button" data-action="operator" data-op="÷" aria-label="Dividir">÷</button>
+
+        <button class="key" id="k-7" type="button" data-action="digit" data-num="7">7</button>
+        <button class="key" id="k-8" type="button" data-action="digit" data-num="8">8</button>
+        <button class="key" id="k-9" type="button" data-action="digit" data-num="9">9</button>
+        <button class="key key-op" id="k-mul" type="button" data-action="operator" data-op="×" aria-label="Multiplicar">×</button>
+
+        <button class="key" id="k-4" type="button" data-action="digit" data-num="4">4</button>
+        <button class="key" id="k-5" type="button" data-action="digit" data-num="5">5</button>
+        <button class="key" id="k-6" type="button" data-action="digit" data-num="6">6</button>
+        <button class="key key-op" id="k-sub" type="button" data-action="operator" data-op="-" aria-label="Restar">−</button>
+
+        <button class="key" id="k-1" type="button" data-action="digit" data-num="1">1</button>
+        <button class="key" id="k-2" type="button" data-action="digit" data-num="2">2</button>
+        <button class="key" id="k-3" type="button" data-action="digit" data-num="3">3</button>
+        <button class="key key-op" id="k-add" type="button" data-action="operator" data-op="+" aria-label="Sumar">+</button>
+
+        <button class="key key-fn" id="k-sign" type="button" data-action="sign" aria-label="Cambiar signo">±</button>
+        <button class="key" id="k-0" type="button" data-action="digit" data-num="0">0</button>
+        <button class="key" id="k-decimal" type="button" data-action="decimal" aria-label="Separador decimal">,</button>
+        <button class="key key-eq" id="k-equals" type="button" data-action="equals" aria-label="Igual">=</button>
+      </div>
+    </section>
+
+    <!-- ===== Modo contador ===== -->
+    <section class="panel" id="panel-count" role="tabpanel" aria-labelledby="tab-count" hidden>
+      <div class="total-sticky">
+        <div class="total-card">
+          <div class="total-head">
+            <div>
+              <p class="total-label">Total contado</p>
+              <p class="total-sub" id="piecesLabel">0 billetes · 0 monedas</p>
+            </div>
+            <div class="total-tools">
+              <button class="icon-btn" id="copyTotal" type="button" aria-label="Copiar total" title="Copiar total" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="8" y="8" width="11" height="11" rx="2.2"/>
+                  <path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/>
+                </svg>
+              </button>
+              <button class="icon-btn" id="clearCounts" type="button" aria-label="Restablecer conteo" title="Restablecer conteo" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.5"/>
+                  <path d="M3.5 3.5v5h5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="total-amount" id="totalAmountRow" aria-live="polite" aria-atomic="true">
+            <span class="total-currency" aria-hidden="true">₲</span><span id="totalAmount">0</span>
+          </div>
+
+          <div class="total-split">
+            <div class="split-item">
+              <span class="split-label">En billetes</span>
+              <strong id="billsSubtotal">₲ 0</strong>
+            </div>
+            <div class="split-item">
+              <span class="split-label">En monedas</span>
+              <strong id="coinsSubtotal">₲ 0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="money-section">
+        <div class="section-head">
+          <h2>Billetes</h2>
+          <div class="section-meta">
+            <span id="billsPieces">0</span> <span id="billsWord">billetes</span><span class="meta-dot">·</span><strong id="billsTotalMeta">₲ 0</strong>
+          </div>
+        </div>
+        <div class="money-list" id="billsList"></div>
+      </div>
+
+      <div class="money-section">
+        <div class="section-head">
+          <h2>Monedas</h2>
+          <div class="section-meta">
+            <span id="coinsPieces">0</span> <span id="coinsWord">monedas</span><span class="meta-dot">·</span><strong id="coinsTotalMeta">₲ 0</strong>
+          </div>
+        </div>
+        <div class="money-list" id="coinsList"></div>
+      </div>
+
+      <p class="denom-note">Denominaciones vigentes: billetes de ₲ 2.000 a ₲ 100.000<br>y monedas de ₲ 50 a ₲ 1.000. Toca + o escribe la cantidad.</p>
+    </section>
+
+    <!-- ===== Modo convertidor: guaraníes y dólares ===== -->
+    <section class="panel" id="panel-dolar" role="tabpanel" aria-labelledby="tab-dolar" hidden>
+      <div class="fx-card">
+        <div class="fx-head">
+          <div>
+            <p class="fx-eyebrow">Convertidor</p>
+            <p class="fx-pair" id="fxPair">Guaraní <span class="fx-pair-arrow">→</span> Dólar estadounidense</p>
+          </div>
+          <span class="fx-status"><span class="fx-status-dot" aria-hidden="true"></span><span>USD · PYG</span></span>
+        </div>
+
+        <div class="fx-field">
+          <label class="fx-label" for="fxInput" id="fxInputLabel">Monto en guaraníes</label>
+          <div class="fx-input-row">
+            <span class="fx-currency" id="fxFromSymbol" aria-hidden="true">₲</span>
+            <input class="fx-input" id="fxInput" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" value="100.000" aria-label="Monto en guaraníes">
+          </div>
+        </div>
+
+        <div class="fx-swap-row">
+          <button class="fx-swap" id="fxSwap" type="button" aria-label="Invertir conversión" title="Invertir conversión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="fx-result-label" id="fxResultLabel">Equivale a</p>
+        <div class="fx-result" aria-live="polite" aria-atomic="true">
+          <span class="fx-result-symbol" id="fxToSymbol" aria-hidden="true">US$</span><span id="fxResult">16,15</span>
+        </div>
+        <p class="fx-detail" id="fxDetail"></p>
+      </div>
+
+      <div class="rate-card">
+        <div class="rate-head">
+          <div>
+            <p class="rate-title">Tipo de cambio</p>
+            <p class="rate-sub" id="rateMeta">Cotización referencial</p>
+          </div>
+          <button class="rate-btn" id="fxRefresh" type="button" aria-label="Actualizar cotización del dólar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>
+            </svg>
+            <span>Actualizar</span>
+          </button>
+        </div>
+        <div class="rate-row">
+          <span class="rate-eq">1 USD =</span>
+          <span class="rate-currency" aria-hidden="true">₲</span>
+          <input class="rate-input" id="fxRate" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="6.190,23" aria-label="Cotización del dólar en guaraníes">
+        </div>
+      </div>
+
+      <div class="fx-quick" id="fxQuick" role="group" aria-label="Montos rápidos"></div>
+
+      <p class="fx-note">Cotización referencial del mercado (exchangerate-api.com). Ajústala según tu casa de cambio o banco.<br>Funciona sin conexión con la última cotización guardada.</p>
+    </section>
+  </main>
+
+  <footer class="app-footer">Hecha para Paraguay · Funciona sin conexión<br>Tus datos se guardan solo en este dispositivo.</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button class="toast-action" id="toastAction" type="button" hidden>Deshacer</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  /* ---------- Formato de números ---------- */
+  function groupThousands(intStr) {
+    return String(intStr).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function formatGuaranies(value) {
+    const n = Math.round(Number(value) || 0);
+    return (n < 0 ? '−' : '') + '₲ ' + groupThousands(String(Math.abs(n)));
+  }
+
+  // Convierte un número interno ("1234.5", "-0.25") al formato visible (1.234,5 / −0,25).
+  function formatInputString(raw) {
+    if (raw === '' || raw == null) return '0';
+    const neg = raw.startsWith('-');
+    const body = neg ? raw.slice(1) : raw;
+    const dot = body.indexOf('.');
+    const intPart = dot === -1 ? body : body.slice(0, dot);
+    const decPart = dot === -1 ? null : body.slice(dot + 1);
+    let out = groupThousands(intPart || '0');
+    if (decPart !== null) out += ',' + decPart;
+    return (neg ? '−' : '') + out;
+  }
+
+  function formatNumber(value) {
+    if (!Number.isFinite(value)) return 'Error';
+    let n = Number.parseFloat(value.toPrecision(12));
+    if (Object.is(n, -0)) n = 0;
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
+      const parts = n.toExponential(8).split('e');
+      let mant = parts[0].replace(/\.?0+$/, '').replace('.', ',').replace(/^-/, '−');
+      const exponent = Number(parts[1]);
+      return mant + 'e' + (exponent >= 0 ? '+' : '−') + Math.abs(exponent);
+    }
+    let s = String(n);
+    if (s.includes('e')) s = n.toFixed(10).replace(/\.?0+$/, '');
+    const neg = s.startsWith('-');
+    const body = neg ? s.slice(1) : s;
+    const pieces = body.split('.');
+    let out = groupThousands(pieces[0]);
+    if (pieces[1]) out += ',' + pieces[1];
+    return (neg ? '−' : '') + out;
+  }
+
+  // Número limpio para seguir operando (sin errores de coma flotante visibles).
+  function internalString(value) {
+    let clean = Number.parseFloat(value.toPrecision(12));
+    if (Object.is(clean, -0)) clean = 0;
+    return String(clean);
+  }
+
+  function displayFromRaw(raw) {
+    if (/[eE]/.test(raw)) return formatNumber(Number(raw));
+    return formatInputString(raw);
+  }
+
+  function flashButton(button) {
+    if (!button) return;
+    button.classList.add('is-pressed');
+    clearTimeout(button._flashTimer);
+    button._flashTimer = setTimeout(() => button.classList.remove('is-pressed'), 110);
+  }
+
+  /* ---------- Pestañas ---------- */
+  const tabs = $$('.mode-tab');
+  const modeTabs = $('#modeTabs');
+  let activeMode = 'calc';
+
+  function setMode(mode, moveFocus = false) {
+    if (!['calc', 'count', 'dolar'].includes(mode)) return;
+    activeMode = mode;
+    modeTabs.dataset.active = mode;
+    tabs.forEach((tab) => {
+      const selected = tab.dataset.mode === mode;
+      tab.classList.toggle('is-active', selected);
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && moveFocus) tab.focus();
+    });
+    $('#panel-calc').hidden = mode !== 'calc';
+    $('#panel-count').hidden = mode !== 'count';
+    $('#panel-dolar').hidden = mode !== 'dolar';
+    if (mode === 'calc') fitCalcResult();
+    else if (mode === 'count') fitTotal();
+    else fitFxResult();
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', (event) => {
+      setMode(tab.dataset.mode);
+      if (event.detail > 0) tab.blur();
+    });
+  });
+
+  modeTabs.addEventListener('keydown', (event) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    let index = tabs.findIndex((tab) => tab.dataset.mode === activeMode);
+    if (event.key === 'ArrowRight') index = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') index = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') index = 0;
+    else index = tabs.length - 1;
+    setMode(tabs[index].dataset.mode, true);
+  });
+
+  /* ---------- Calculadora ---------- */
+  const calcExpr = $('#calcExpr');
+  const calcResult = $('#calcResult');
+  const calcKeys = $('#calcKeys');
+
+  const PRECEDENCE = { '+': 1, '-': 1, '×': 2, '÷': 2 };
+  const calc = {
+    tokens: [],        // números y operadores ya confirmados
+    current: '0',      // entrada actual (con punto decimal interno)
+    typing: false,     // el usuario está escribiendo la entrada actual
+    justEvaluated: false,
+    error: false,
+    errorMsg: '',
+    expr: ''           // expresión fija que se muestra tras "=" o en un error
+  };
+
+  function formatExpression(tokens) {
+    return tokens
+      .map((token) => (typeof token === 'number' ? formatNumber(token) : (token === '-' ? '−' : token)))
+      .join(' ');
+  }
+
+  function evaluateTokens(tokens) {
+    const values = [];
+    const ops = [];
+    const applyTop = () => {
+      const op = ops.pop();
+      const b = values.pop();
+      const a = values.pop();
+      if (op === '+') values.push(a + b);
+      else if (op === '-') values.push(a - b);
+      else if (op === '×') values.push(a * b);
+      else {
+        if (b === 0) throw new Error('DIV_ZERO');
+        values.push(a / b);
+      }
+    };
+    for (const token of tokens) {
+      if (typeof token === 'number') {
+        values.push(token);
+      } else {
+        while (ops.length && PRECEDENCE[ops[ops.length - 1]] >= PRECEDENCE[token]) applyTop();
+        ops.push(token);
+      }
+    }
+    while (ops.length) applyTop();
+    const result = values[0];
+    if (!Number.isFinite(result)) throw new Error('OVERFLOW');
+    return result;
+  }
+
+  function clearAll() {
+    calc.tokens = [];
+    calc.current = '0';
+    calc.typing = false;
+    calc.justEvaluated = false;
+    calc.error = false;
+    calc.errorMsg = '';
+    calc.expr = '';
+  }
+
+  function startFreshIfNeeded() {
+    if (calc.justEvaluated) {
+      calc.tokens = [];
+      calc.justEvaluated = false;
+      calc.expr = '';
+      calc.typing = false;
+      calc.current = '0';
+    }
+  }
+
+  function inputDigit(digit) {
+    if (calc.error) clearAll();
+    startFreshIfNeeded();
+    if (!calc.typing) {
+      calc.current = digit;
+      calc.typing = true;
+      return;
+    }
+    const digitCount = calc.current.replace(/[-.]/g, '').length;
+    if (digitCount >= 12) return;
+    if (calc.current === '0') calc.current = digit;
+    else if (calc.current === '-0') calc.current = '-' + digit;
+    else calc.current += digit;
+  }
+
+  function inputDecimal() {
+    if (calc.error) clearAll();
+    startFreshIfNeeded();
+    if (!calc.typing) {
+      calc.current = '0.';
+      calc.typing = true;
+      return;
+    }
+    if (!calc.current.includes('.')) calc.current += '.';
+  }
+
+  function inputOperator(op) {
+    if (calc.error) return;
+    if (calc.justEvaluated) {
+      calc.tokens = [Number(calc.current), op];
+      calc.justEvaluated = false;
+      calc.typing = false;
+      calc.expr = '';
+      return;
+    }
+    if (calc.typing) {
+      calc.tokens.push(Number(calc.current), op);
+      calc.typing = false;
+      return;
+    }
+    if (typeof calc.tokens[calc.tokens.length - 1] === 'string') {
+      calc.tokens[calc.tokens.length - 1] = op;
+      return;
+    }
+    calc.tokens = [Number(calc.current), op];
+  }
+
+  function toggleSign() {
+    if (calc.error) return;
+    if (calc.justEvaluated) {
+      const value = Number(calc.current);
+      if (value === 0) return;
+      calc.current = internalString(-value);
+      calc.tokens = [];
+      calc.expr = '';
+      calc.justEvaluated = false;
+      calc.typing = false;
+      return;
+    }
+    const last = calc.tokens[calc.tokens.length - 1];
+    if (!calc.typing) {
+      if (typeof last === 'string') {
+        calc.current = '-0';
+        calc.typing = true;
+        return;
+      }
+      if (calc.current === '0' || calc.current === '-0') return;
+    }
+    if (calc.current === '0' || calc.current === '-0') {
+      if (calc.current === '-0') calc.current = '0';
+      return;
+    }
+    if (calc.current.startsWith('-')) calc.current = calc.current.slice(1);
+    else calc.current = '-' + calc.current;
+  }
+
+  function applyPercent() {
+    if (calc.error) return;
+    if (calc.justEvaluated) {
+      calc.current = internalString(Number(calc.current) / 100);
+      calc.tokens = [];
+      calc.expr = '';
+      calc.justEvaluated = false;
+      calc.typing = false;
+      return;
+    }
+    if (!calc.typing) {
+      if (calc.tokens.length === 0) calc.current = internalString(Number(calc.current) / 100);
+      return;
+    }
+    const last = calc.tokens[calc.tokens.length - 1];
+    const left = calc.tokens.length >= 2 ? calc.tokens[calc.tokens.length - 2] : null;
+    const value = Number(calc.current);
+    if ((last === '+' || last === '-') && typeof left === 'number') {
+      // 200 + 10 % = 220  |  200 − 10 % = 180
+      calc.current = internalString(left * value / 100);
+    } else {
+      // 200 × 10 % = 20  |  50 % = 0,5
+      calc.current = internalString(value / 100);
+    }
+  }
+
+  function backspace() {
+    if (calc.error || calc.justEvaluated) {
+      clearAll();
+      return;
+    }
+    if (!calc.typing) return;
+    const next = calc.current.slice(0, -1);
+    if (next === '' || next === '-') {
+      calc.current = '0';
+      calc.typing = false;
+      return;
+    }
+    calc.current = next;
+  }
+
+  function pressEquals() {
+    if (calc.error || calc.justEvaluated) return;
+    const full = calc.tokens.slice();
+    const last = full[full.length - 1];
+    if (calc.typing) {
+      full.push(Number(calc.current));
+    } else if (typeof last === 'string') {
+      // "5 + =" repite el último operando: 5 + 5 = 10.
+      full.push(full.length >= 2 ? full[full.length - 2] : Number(calc.current));
+    }
+    if (full.length === 0) {
+      calc.expr = displayFromRaw(calc.current) + ' =';
+      calc.justEvaluated = true;
+      return;
+    }
+    const exprText = formatExpression(full) + ' =';
+    try {
+      const result = evaluateTokens(full);
+      calc.expr = exprText;
+      calc.current = internalString(result);
+      calc.tokens = [];
+      calc.typing = false;
+      calc.justEvaluated = true;
+    } catch (err) {
+      calc.expr = exprText;
+      calc.tokens = [];
+      calc.typing = false;
+      calc.justEvaluated = false;
+      calc.error = true;
+      calc.errorMsg = err && err.message === 'DIV_ZERO'
+        ? 'No se puede dividir entre 0'
+        : 'El resultado es demasiado grande';
+    }
+  }
+
+  function fitCalcResult() {
+    if (calc.error || !calcResult.clientWidth) return;
+    let size = 54;
+    calcResult.style.fontSize = size + 'px';
+    let guard = 0;
+    while (calcResult.scrollWidth > calcResult.clientWidth && size > 17 && guard < 50) {
+      size -= 1;
+      calcResult.style.fontSize = size + 'px';
+      guard += 1;
+    }
+  }
+
+  function renderCalc() {
+    if (calc.error) {
+      calcExpr.textContent = calc.expr || '\u00a0';
+      calcResult.textContent = calc.errorMsg;
+      calcResult.classList.add('is-error');
+      calcResult.style.fontSize = '';
+      return;
+    }
+    calcResult.classList.remove('is-error');
+    let exprText = '\u00a0';
+    if (calc.expr) exprText = calc.expr;
+    else if (calc.tokens.length) exprText = formatExpression(calc.tokens);
+    calcExpr.textContent = exprText;
+    calcResult.textContent = displayFromRaw(calc.current);
+    fitCalcResult();
+  }
+
+  function handleCalcAction(data) {
+    const action = data.action;
+    if (action === 'digit') inputDigit(data.num);
+    else if (action === 'decimal') inputDecimal();
+    else if (action === 'operator') inputOperator(data.op);
+    else if (action === 'equals') pressEquals();
+    else if (action === 'clear') clearAll();
+    else if (action === 'backspace') backspace();
+    else if (action === 'percent') applyPercent();
+    else if (action === 'sign') toggleSign();
+    else return;
+    renderCalc();
+  }
+
+  calcKeys.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    handleCalcAction(button.dataset);
+    if (event.detail > 0) button.blur();
+  });
+
+  /* ---------- Contador de billetes y monedas ---------- */
+  const BILLS = [
+    { value: 100000, label: '100.000', name: 'Cien mil guaraníes', c1: '#0B5E46', c2: '#1F966E', shadow: 'rgba(11, 94, 70, .65)', ink: '#0A5B43', border: 'rgba(15, 107, 84, .34)' },
+    { value: 50000, label: '50.000', name: 'Cincuenta mil guaraníes', c1: '#9C4420', c2: '#DC8648', shadow: 'rgba(156, 68, 32, .65)', ink: '#8C3C1B', border: 'rgba(180, 86, 40, .34)' },
+    { value: 20000, label: '20.000', name: 'Veinte mil guaraníes', c1: '#1D4B97', c2: '#4B82D8', shadow: 'rgba(29, 75, 151, .65)', ink: '#1A4286', border: 'rgba(42, 90, 170, .34)' },
+    { value: 10000, label: '10.000', name: 'Diez mil guaraníes', c1: '#6F3A2A', c2: '#B76A50', shadow: 'rgba(111, 58, 42, .65)', ink: '#633123', border: 'rgba(128, 68, 50, .34)' },
+    { value: 5000, label: '5.000', name: 'Cinco mil guaraníes', c1: '#9F7118', c2: '#E0B44A', shadow: 'rgba(159, 113, 24, .65)', ink: '#7C570F', border: 'rgba(170, 124, 30, .38)' },
+    { value: 2000, label: '2.000', name: 'Dos mil guaraníes', c1: '#4D6752', c2: '#8BA687', shadow: 'rgba(77, 103, 82, .65)', ink: '#3D5441', border: 'rgba(84, 112, 89, .36)' }
+  ];
+
+  const COINS = [
+    { value: 1000, label: '1.000', short: '1000', name: 'Mil guaraníes', style: 'bi', coin1: '#E6EBEF', coin2: '#A0ABB5', ink: '#4A360F', border: 'rgba(150, 117, 42, .42)' },
+    { value: 500, label: '500', short: '500', name: 'Quinientos guaraníes', style: 'silver', coin1: '#EDF1F4', coin2: '#A7B2BC', ink: '#33414B', border: 'rgba(120, 134, 146, .42)' },
+    { value: 100, label: '100', short: '100', name: 'Cien guaraníes', style: 'gold', coin1: '#F5E1A3', coin2: '#C69638', ink: '#5A410E', border: 'rgba(176, 137, 46, .42)' },
+    { value: 50, label: '50', short: '50', name: 'Cincuenta guaraníes', style: 'nickel', coin1: '#E2E7EB', coin2: '#9AA5AE', ink: '#344049', border: 'rgba(112, 126, 137, .40)' }
+  ];
+
+  const MAX_COUNT = 9999;
+  const STORAGE_KEY = 'guarani-contador-v1';
+  const counts = Object.create(null);
+  const refs = new Map();
+  const ITEM_BY_VALUE = new Map();
+  [...BILLS, ...COINS].forEach((item) => ITEM_BY_VALUE.set(item.value, item));
+
+  let currentTotal = 0;
+  let currentPieces = 0;
+
+  function moneyItemTemplate(item, kind) {
+    const isBill = kind === 'bill';
+    const art = isBill
+      ? `<div class="note" style="--c1:${item.c1};--c2:${item.c2};--c-shadow:${item.shadow}"><span class="note-symbol">₲</span><span class="note-num">${item.label}</span></div>`
+      : `<div class="coin coin--${item.style}" style="--coin-1:${item.coin1};--coin-2:${item.coin2};--coin-ink:${item.ink}"><span>${item.short}</span></div>`;
+    const noun = isBill ? 'billete' : 'moneda';
+    const pluralNoun = isBill ? 'billetes' : 'monedas';
+    return `
+      <article class="money-item" data-value="${item.value}" style="--tone-ink:${item.ink};--tone-border:${item.border};--tone-shadow:${item.shadow || 'rgba(21, 36, 31, .28)'}">
+        <div class="money-top">
+          <div class="money-art" aria-hidden="true">${art}</div>
+          <div class="money-info">
+            <div class="money-value">${formatGuaranies(item.value)}</div>
+            <div class="money-name">${item.name}</div>
+          </div>
+          <div class="money-subtotal" data-role="subtotal">₲ 0</div>
+        </div>
+        <div class="money-bottom">
+          <span class="money-hint">Cantidad</span>
+          <div class="stepper" role="group" aria-label="Cantidad de ${pluralNoun} de ${item.label} guaraníes">
+            <button class="step-btn minus" type="button" data-step="-1" aria-label="Quitar 1 ${noun} de ${item.label} guaraníes" disabled>−</button>
+            <input class="count-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="0" autocomplete="off" enterkeyhint="done" aria-label="Cantidad de ${pluralNoun} de ${item.label} guaraníes">
+            <button class="step-btn plus" type="button" data-step="1" aria-label="Agregar 1 ${noun} de ${item.label} guaraníes">+</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function buildMoneyList(container, items, kind) {
+    container.innerHTML = items.map((item) => moneyItemTemplate(item, kind)).join('');
+    items.forEach((item) => {
+      const root = container.querySelector(`.money-item[data-value="${item.value}"]`);
+      refs.set(item.value, {
+        root,
+        input: $('.count-input', root),
+        minus: $('.minus', root),
+        plus: $('.plus', root),
+        subtotal: $('[data-role="subtotal"]', root)
+      });
+    });
+  }
+
+  function loadCounts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const saved = raw ? JSON.parse(raw) : null;
+      if (!saved || typeof saved !== 'object') return;
+      ITEM_BY_VALUE.forEach((item, value) => {
+        const n = Number(saved[value]);
+        if (Number.isInteger(n) && n > 0) counts[value] = Math.min(MAX_COUNT, n);
+      });
+    } catch (err) { /* almacenamiento no disponible: seguimos sin persistencia */ }
+  }
+
+  function saveCounts() {
+    const out = {};
+    ITEM_BY_VALUE.forEach((item, value) => {
+      if ((counts[value] || 0) > 0) out[value] = counts[value];
+    });
+    try {
+      if (Object.keys(out).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch (err) { /* sin persistencia */ }
+  }
+
+  /* ---------- Contador: render ---------- */
+  const totalAmountRow = $('#totalAmountRow');
+  const totalAmountEl = $('#totalAmount');
+  const billsSubtotalEl = $('#billsSubtotal');
+  const coinsSubtotalEl = $('#coinsSubtotal');
+  const piecesLabelEl = $('#piecesLabel');
+  const billsPiecesEl = $('#billsPieces');
+  const coinsPiecesEl = $('#coinsPieces');
+  const billsWordEl = $('#billsWord');
+  const coinsWordEl = $('#coinsWord');
+  const billsTotalMetaEl = $('#billsTotalMeta');
+  const coinsTotalMetaEl = $('#coinsTotalMeta');
+  const copyTotalBtn = $('#copyTotal');
+  const clearCountsBtn = $('#clearCounts');
+  const tabBadge = $('#tabBadge');
+
+  function plural(n, one, many) {
+    return n + ' ' + (n === 1 ? one : many);
+  }
+
+  function sumBy(items) {
+    let pieces = 0;
+    let total = 0;
+    items.forEach((item) => {
+      const count = counts[item.value] || 0;
+      pieces += count;
+      total += count * item.value;
+    });
+    return { pieces, total };
+  }
+
+  function fitTotal() {
+    if (!totalAmountEl || !totalAmountEl.clientWidth) return;
+    const currency = $('.total-currency', totalAmountRow);
+    const available = totalAmountRow.clientWidth - currency.offsetWidth - 10;
+    let size = Math.min(46, Math.max(36, totalAmountRow.clientWidth * 0.135));
+    totalAmountEl.style.fontSize = size + 'px';
+    let guard = 0;
+    while (totalAmountEl.scrollWidth > available && size > 19 && guard < 40) {
+      size -= 1;
+      totalAmountEl.style.fontSize = size + 'px';
+      guard += 1;
+    }
+  }
+
+  function renderItem(value) {
+    const ref = refs.get(value);
+    if (!ref) return;
+    const count = counts[value] || 0;
+    ref.subtotal.textContent = formatGuaranies(count * value);
+    ref.root.classList.toggle('is-active', count > 0);
+    ref.minus.disabled = count <= 0;
+    ref.plus.disabled = count >= MAX_COUNT;
+  }
+
+  function updateTotals() {
+    const bills = sumBy(BILLS);
+    const coins = sumBy(COINS);
+    const total = bills.total + coins.total;
+    const pieces = bills.pieces + coins.pieces;
+    currentTotal = total;
+    currentPieces = pieces;
+
+    piecesLabelEl.textContent = plural(bills.pieces, 'billete', 'billetes') + ' · ' + plural(coins.pieces, 'moneda', 'monedas');
+    totalAmountEl.textContent = groupThousands(String(total));
+    billsSubtotalEl.textContent = formatGuaranies(bills.total);
+    coinsSubtotalEl.textContent = formatGuaranies(coins.total);
+
+    billsPiecesEl.textContent = String(bills.pieces);
+    billsWordEl.textContent = bills.pieces === 1 ? 'billete' : 'billetes';
+    billsTotalMetaEl.textContent = formatGuaranies(bills.total);
+    coinsPiecesEl.textContent = String(coins.pieces);
+    coinsWordEl.textContent = coins.pieces === 1 ? 'moneda' : 'monedas';
+    coinsTotalMetaEl.textContent = formatGuaranies(coins.total);
+
+    copyTotalBtn.disabled = pieces === 0;
+    clearCountsBtn.disabled = pieces === 0;
+    if (pieces > 0) {
+      tabBadge.hidden = false;
+      tabBadge.textContent = pieces > 99 ? '99+' : String(pieces);
+    } else {
+      tabBadge.hidden = true;
+      tabBadge.textContent = '0';
+    }
+    fitTotal();
+  }
+
+  function renderAll() {
+    ITEM_BY_VALUE.forEach((item, value) => {
+      const ref = refs.get(value);
+      const text = String(counts[value] || 0);
+      if (ref && ref.input.value !== text) ref.input.value = text;
+      renderItem(value);
+    });
+    updateTotals();
+  }
+
+  function setCount(value, next, options = {}) {
+    const count = Math.max(0, Math.min(MAX_COUNT, Math.floor(Number(next) || 0)));
+    counts[value] = count;
+    const ref = refs.get(value);
+    if (ref && !options.fromInput) ref.input.value = String(count);
+    renderItem(value);
+    updateTotals();
+    saveCounts();
+  }
+
+  /* ---------- Contador: interacción ---------- */
+  const panelCount = $('#panel-count');
+  const toast = $('#toast');
+  const toastText = $('#toastText');
+  const toastAction = $('#toastAction');
+  let toastTimer = null;
+
+  function hideToast() {
+    toast.classList.remove('is-visible');
+    toastAction.hidden = true;
+    toastAction.onclick = null;
+  }
+
+  function showToast(message, actionLabel, onAction, duration = 2400) {
+    clearTimeout(toastTimer);
+    const hasAction = Boolean(actionLabel && typeof onAction === 'function');
+    toast.classList.toggle('has-action', hasAction);
+    toastText.textContent = message;
+    if (hasAction) {
+      toastAction.hidden = false;
+      toastAction.textContent = actionLabel;
+      toastAction.onclick = () => {
+        clearTimeout(toastTimer);
+        hideToast();
+        onAction();
+      };
+    } else {
+      toastAction.hidden = true;
+      toastAction.onclick = null;
+    }
+    toast.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, duration);
+  }
+
+  async function copyTotal() {
+    if (currentPieces === 0) return;
+    const text = formatGuaranies(currentTotal);
+    let copied = false;
+    try {
+      if (window.AndroidClipboard && typeof window.AndroidClipboard.copy === 'function') {
+        if (window.AndroidClipboard.copy(text) !== false) copied = true;
+      }
+    } catch (err) { copied = false; }
+    if (!copied) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (err) { copied = false; }
+    }
+    if (!copied) {
+      try {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, text.length);
+        copied = document.execCommand('copy');
+        area.remove();
+      } catch (err) { copied = false; }
+    }
+    showToast(copied ? 'Total copiado: ' + text : 'No se pudo copiar el total');
+  }
+
+  function clearAllCounts() {
+    if (currentPieces === 0) return;
+    const snapshot = {};
+    ITEM_BY_VALUE.forEach((item, value) => {
+      snapshot[value] = counts[value] || 0;
+      counts[value] = 0;
+    });
+    renderAll();
+    saveCounts();
+    showToast('Conteo restablecido', 'Deshacer', () => {
+      ITEM_BY_VALUE.forEach((item, value) => { counts[value] = snapshot[value] || 0; });
+      renderAll();
+      saveCounts();
+    }, 5000);
+  }
+
+  panelCount.addEventListener('click', (event) => {
+    const stepButton = event.target.closest('button[data-step]');
+    if (!stepButton) return;
+    const card = stepButton.closest('.money-item');
+    if (!card) return;
+    const value = Number(card.dataset.value);
+    setCount(value, (counts[value] || 0) + Number(stepButton.dataset.step));
+  });
+
+  panelCount.addEventListener('input', (event) => {
+    const input = event.target.closest('.count-input');
+    if (!input) return;
+    const card = input.closest('.money-item');
+    if (!card) return;
+    const value = Number(card.dataset.value);
+    const digits = input.value.replace(/\D/g, '').slice(0, 4);
+    if (digits === '') {
+      input.value = '';
+      setCount(value, 0, { fromInput: true });
+      return;
+    }
+    const count = Math.min(MAX_COUNT, parseInt(digits, 10));
+    input.value = String(count);
+    setCount(value, count, { fromInput: true });
+  });
+
+  panelCount.addEventListener('focusin', (event) => {
+    const input = event.target.closest('.count-input');
+    if (input) input.select();
+  });
+
+  panelCount.addEventListener('focusout', (event) => {
+    const input = event.target.closest('.count-input');
+    if (!input) return;
+    const card = input.closest('.money-item');
+    if (!card) return;
+    const value = Number(card.dataset.value);
+    const text = String(counts[value] || 0);
+    if (input.value !== text) input.value = text;
+  });
+
+  panelCount.addEventListener('keydown', (event) => {
+    const input = event.target.closest('.count-input');
+    if (!input) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    }
+  });
+
+  /* ---------- Convertidor de guaraníes y dólares ---------- */
+  const FX_DEFAULT_RATE = 6190.23;
+  const FX_STORAGE_KEY = 'guarani-dolar-v1';
+  const FX_API_URL = 'https://open.er-api.com/v6/latest/USD';
+  const FX_DIRECTIONS = {
+    pyg2usd: {
+      fromSymbol: '₲',
+      toSymbol: 'US$',
+      inputLabel: 'Monto en guaraníes',
+      pairHtml: 'Guaraní <span class="fx-pair-arrow">→</span> Dólar estadounidense',
+      quick: [
+        { value: 50000, label: '₲ 50 mil' },
+        { value: 100000, label: '₲ 100 mil' },
+        { value: 500000, label: '₲ 500 mil' },
+        { value: 1000000, label: '₲ 1 millón' }
+      ]
+    },
+    usd2pyg: {
+      fromSymbol: 'US$',
+      toSymbol: '₲',
+      inputLabel: 'Monto en dólares',
+      pairHtml: 'Dólar estadounidense <span class="fx-pair-arrow">→</span> Guaraní',
+      quick: [
+        { value: 10, label: 'US$ 10' },
+        { value: 20, label: 'US$ 20' },
+        { value: 50, label: 'US$ 50' },
+        { value: 100, label: 'US$ 100' }
+      ]
+    }
+  };
+
+  const fx = {
+    direction: 'pyg2usd',
+    amountRaw: '100000',
+    rate: FX_DEFAULT_RATE,
+    rateMeta: { type: 'default', updatedAt: null }
+  };
+  let fxLoading = false;
+
+  const fxPairEl = $('#fxPair');
+  const fxInputLabelEl = $('#fxInputLabel');
+  const fxFromSymbolEl = $('#fxFromSymbol');
+  const fxToSymbolEl = $('#fxToSymbol');
+  const fxInput = $('#fxInput');
+  const fxResultEl = $('#fxResult');
+  const fxDetailEl = $('#fxDetail');
+  const fxResultRow = fxResultEl.parentElement;
+  const fxRateInput = $('#fxRate');
+  const rateMetaEl = $('#rateMeta');
+  const fxRefreshBtn = $('#fxRefresh');
+  const fxSwapBtn = $('#fxSwap');
+  const fxQuickEl = $('#fxQuick');
+
+  function formatFixed(value, decimals) {
+    const n = Math.abs(Number(value) || 0);
+    const parts = n.toFixed(decimals).split('.');
+    return (value < 0 ? '−' : '') + groupThousands(parts[0]) + ',' + parts[1];
+  }
+
+  function formatRateNumber(rate) {
+    return formatFixed(Number(rate) || 0, 2);
+  }
+
+  function formatShortDate(ms) {
+    const date = new Date(ms);
+    if (Number.isNaN(date.getTime())) return '';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return day + '/' + month + '/' + date.getFullYear();
+  }
+
+  function sanitizeDecimalInput(text, maxIntDigits, maxDecimals) {
+    let s = String(text == null ? '' : text).replace(/[^\d.,]/g, '');
+    // Si pegan un número formateado ("1.234,56"), el punto es de miles y la coma decimal.
+    if (s.includes('.') && s.includes(',')) s = s.replace(/\./g, '');
+    else s = s.replace(/\./g, ',');
+    const firstComma = s.indexOf(',');
+    if (firstComma !== -1) s = s.slice(0, firstComma + 1) + s.slice(firstComma + 1).replace(/,/g, '');
+    let parts = s.split(',');
+    let intPart = parts[0].replace(/^0+(?=\d)/, '');
+    if (intPart.length > maxIntDigits) intPart = intPart.slice(0, maxIntDigits);
+    if (parts.length > 1) {
+      if (intPart === '') intPart = '0';
+      const decPart = parts[1].slice(0, maxDecimals);
+      return intPart + '.' + decPart;
+    }
+    return intPart;
+  }
+
+  function sanitizeFxAmount(text, direction) {
+    // Hasta 6 decimales en dólares permite que el intercambio de dirección conserve el valor exacto.
+    return sanitizeDecimalInput(text, direction === 'pyg2usd' ? 12 : 9, 6);
+  }
+
+  function sanitizeRate(text) {
+    return sanitizeDecimalInput(text, 5, 2);
+  }
+
+  function formatFxAmount(raw, direction) {
+    if (raw === '' || raw == null) return '0';
+    if (direction === 'usd2pyg') return formatFixed(Number(raw) || 0, 2);
+    return formatInputString(raw);
+  }
+
+  function editableFxAmount(raw) {
+    return raw === '' ? '' : raw.replace('.', ',');
+  }
+
+  function editableRate(rate) {
+    return Number(rate).toFixed(2).replace('.', ',');
+  }
+
+  function loadFx() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FX_STORAGE_KEY) || 'null');
+      if (!saved || typeof saved !== 'object') return;
+      if (saved.direction === 'pyg2usd' || saved.direction === 'usd2pyg') fx.direction = saved.direction;
+      const savedRate = Number(saved.rate);
+      if (Number.isFinite(savedRate) && savedRate > 0) {
+        fx.rate = Math.min(99999.99, Math.round(savedRate * 100) / 100);
+      }
+      if (saved.rateMeta && ['default', 'live', 'custom'].includes(saved.rateMeta.type)) {
+        fx.rateMeta = { type: saved.rateMeta.type, updatedAt: Number(saved.rateMeta.updatedAt) || null };
+      }
+      if (typeof saved.amountRaw === 'string') {
+        const raw = sanitizeFxAmount(saved.amountRaw.replace('.', ','), fx.direction);
+        if (raw !== '') fx.amountRaw = raw;
+      }
+    } catch (err) { /* sin persistencia */ }
+  }
+
+  function saveFx() {
+    try {
+      localStorage.setItem(FX_STORAGE_KEY, JSON.stringify({
+        direction: fx.direction,
+        amountRaw: fx.amountRaw,
+        rate: fx.rate,
+        rateMeta: fx.rateMeta
+      }));
+    } catch (err) { /* sin persistencia */ }
+  }
+
+  function updateRateMetaUI() {
+    if (fx.rateMeta.type === 'live' && fx.rateMeta.updatedAt) {
+      const date = formatShortDate(fx.rateMeta.updatedAt);
+      rateMetaEl.textContent = date ? 'Mercado · ' + date : 'Cotización del mercado';
+    } else if (fx.rateMeta.type === 'custom') {
+      rateMetaEl.textContent = 'Cotización personalizada';
+    } else {
+      rateMetaEl.textContent = 'Cotización referencial';
+    }
+  }
+
+  function fitFxResult() {
+    if (!fxResultEl || !fxResultEl.clientWidth) return;
+    const available = fxResultRow.clientWidth - fxToSymbolEl.offsetWidth - 10;
+    let size = Math.min(42, Math.max(32, fxResultRow.clientWidth * 0.13));
+    fxResultEl.style.fontSize = size + 'px';
+    let guard = 0;
+    while (fxResultEl.scrollWidth > available && size > 18 && guard < 40) {
+      size -= 1;
+      fxResultEl.style.fontSize = size + 'px';
+      guard += 1;
+    }
+  }
+
+  function renderFxConversion() {
+    const amount = fx.amountRaw === '' ? 0 : Number(fx.amountRaw) || 0;
+    const rate = fx.rate;
+    const hasAmount = amount > 0;
+    const amountText = fx.amountRaw.endsWith('.') ? fx.amountRaw.slice(0, -1) : fx.amountRaw;
+    if (fx.direction === 'pyg2usd') {
+      fxResultEl.textContent = formatFixed(amount / rate, 2);
+      fxDetailEl.textContent = hasAmount
+        ? '₲ ' + formatInputString(amountText) + ' ÷ ' + formatRateNumber(rate)
+        : 'Ingresa un monto para convertir';
+    } else {
+      fxResultEl.textContent = groupThousands(String(Math.round(amount * rate)));
+      fxDetailEl.textContent = hasAmount
+        ? 'US$ ' + formatInputString(amountText) + ' × ' + formatRateNumber(rate)
+        : 'Ingresa un monto para convertir';
+    }
+    fitFxResult();
+  }
+
+  function updateQuickActive() {
+    const amount = fx.amountRaw === '' ? NaN : Number(fx.amountRaw);
+    $$('.quick-chip', fxQuickEl).forEach((chip) => {
+      const active = Number.isFinite(amount) && Math.abs(amount - Number(chip.dataset.value)) < 1e-9;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function buildFxQuick() {
+    const config = FX_DIRECTIONS[fx.direction];
+    fxQuickEl.innerHTML = config.quick.map((item) =>
+      `<button class="quick-chip" type="button" data-value="${item.value}" aria-pressed="false">${item.label}</button>`
+    ).join('');
+    updateQuickActive();
+  }
+
+  function renderFxDirection() {
+    const config = FX_DIRECTIONS[fx.direction];
+    fxPairEl.innerHTML = config.pairHtml;
+    fxInputLabelEl.textContent = config.inputLabel;
+    fxInput.setAttribute('aria-label', config.inputLabel);
+    fxFromSymbolEl.textContent = config.fromSymbol;
+    fxToSymbolEl.textContent = config.toSymbol;
+    if (document.activeElement !== fxRateInput) fxRateInput.value = formatRateNumber(fx.rate);
+    if (document.activeElement !== fxInput) fxInput.value = formatFxAmount(fx.amountRaw, fx.direction);
+    buildFxQuick();
+    updateRateMetaUI();
+    renderFxConversion();
+    updateQuickActive();
+    fitFxResult();
+  }
+
+  let fxRateStart = null;
+
+  fxInput.addEventListener('focus', () => {
+    fxInput.value = editableFxAmount(fx.amountRaw);
+    fxInput.select();
+  });
+
+  fxInput.addEventListener('input', () => {
+    fx.amountRaw = sanitizeFxAmount(fxInput.value, fx.direction);
+    fxInput.value = editableFxAmount(fx.amountRaw);
+    renderFxConversion();
+    updateQuickActive();
+    saveFx();
+  });
+
+  fxInput.addEventListener('blur', () => {
+    if (fx.amountRaw.endsWith('.')) fx.amountRaw = fx.amountRaw.slice(0, -1);
+    if (fx.amountRaw === '') fx.amountRaw = '0';
+    fxInput.value = formatFxAmount(fx.amountRaw, fx.direction);
+    updateQuickActive();
+    renderFxConversion();
+    saveFx();
+  });
+
+  fxInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      fxInput.blur();
+    }
+  });
+
+  fxRateInput.addEventListener('focus', () => {
+    fxRateStart = { rate: fx.rate, meta: { type: fx.rateMeta.type, updatedAt: fx.rateMeta.updatedAt } };
+    fxRateInput.value = editableRate(fx.rate);
+    fxRateInput.select();
+  });
+
+  fxRateInput.addEventListener('input', () => {
+    const raw = sanitizeRate(fxRateInput.value);
+    fxRateInput.value = raw.replace('.', ',');
+    const value = Number(raw);
+    if (raw !== '' && Number.isFinite(value) && value > 0) {
+      fx.rate = value;
+      if (fx.rateMeta.type !== 'custom') {
+        fx.rateMeta = { type: 'custom', updatedAt: null };
+        updateRateMetaUI();
+      }
+      renderFxConversion();
+      saveFx();
+    }
+  });
+
+  fxRateInput.addEventListener('blur', () => {
+    let raw = sanitizeRate(fxRateInput.value);
+    if (raw.endsWith('.')) raw = raw.slice(0, -1);
+    const value = Number(raw);
+    if (raw === '' || !Number.isFinite(value) || value <= 0) {
+      if (fxRateStart) {
+        fx.rate = fxRateStart.rate;
+        fx.rateMeta = fxRateStart.meta;
+      }
+      fxRateStart = null;
+      fxRateInput.value = formatRateNumber(fx.rate);
+      updateRateMetaUI();
+      renderFxConversion();
+      saveFx();
+      showToast('La cotización debe ser mayor a 0');
+      return;
+    }
+    fx.rate = value;
+    fxRateStart = null;
+    fxRateInput.value = formatRateNumber(fx.rate);
+    renderFxConversion();
+    saveFx();
+  });
+
+  fxRateInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      fxRateInput.blur();
+    }
+  });
+
+  function swapFxDirection() {
+    if (document.activeElement === fxInput) fxInput.blur();
+    if (document.activeElement === fxRateInput) fxRateInput.blur();
+    const previous = fx.direction;
+    const amount = fx.amountRaw === '' ? 0 : Number(fx.amountRaw) || 0;
+    let nextRaw = fx.amountRaw;
+    if (amount > 0 && fx.rate > 0) {
+      nextRaw = previous === 'pyg2usd'
+        ? (amount / fx.rate).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+        : String(Math.round(amount * fx.rate));
+    }
+    fx.direction = previous === 'pyg2usd' ? 'usd2pyg' : 'pyg2usd';
+    const sanitized = sanitizeFxAmount(nextRaw.replace('.', ','), fx.direction);
+    fx.amountRaw = sanitized === '' ? '0' : sanitized;
+    renderFxDirection();
+    saveFx();
+  }
+
+  fxSwapBtn.addEventListener('click', swapFxDirection);
+
+  fxQuickEl.addEventListener('click', (event) => {
+    const chip = event.target.closest('.quick-chip');
+    if (!chip) return;
+    if (document.activeElement === fxInput) fxInput.blur();
+    fx.amountRaw = sanitizeFxAmount(chip.dataset.value, fx.direction);
+    fxInput.value = formatFxAmount(fx.amountRaw, fx.direction);
+    updateQuickActive();
+    renderFxConversion();
+    saveFx();
+  });
+
+  async function refreshFxRate() {
+    if (fxLoading) return;
+    if (document.activeElement === fxRateInput) fxRateInput.blur();
+    fxLoading = true;
+    fxRefreshBtn.disabled = true;
+    fxRefreshBtn.classList.add('is-loading');
+    fxRefreshBtn.setAttribute('aria-busy', 'true');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const response = await fetch(FX_API_URL, { signal: controller.signal, cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP_' + response.status);
+      const data = await response.json();
+      const value = data && data.result === 'success' && data.rates ? Number(data.rates.PYG) : NaN;
+      if (data && data.base_code && data.base_code !== 'USD') throw new Error('BAD_BASE');
+      if (!Number.isFinite(value) || value <= 0) throw new Error('BAD_RATE');
+      fx.rate = Math.min(99999.99, Math.round(value * 100) / 100);
+      const stamp = Number(data.time_last_update_unix);
+      fx.rateMeta = { type: 'live', updatedAt: Number.isFinite(stamp) && stamp > 0 ? stamp * 1000 : Date.now() };
+      fxRateStart = null;
+      fxRateInput.value = formatRateNumber(fx.rate);
+      updateRateMetaUI();
+      renderFxConversion();
+      saveFx();
+      showToast('Cotización actualizada: ₲ ' + formatRateNumber(fx.rate));
+    } catch (err) {
+      showToast(navigator.onLine === false
+        ? 'Sin conexión. Se mantiene la cotización guardada.'
+        : 'No se pudo actualizar. Se mantiene la cotización actual.');
+    } finally {
+      clearTimeout(timer);
+      fxLoading = false;
+      fxRefreshBtn.disabled = false;
+      fxRefreshBtn.classList.remove('is-loading');
+      fxRefreshBtn.removeAttribute('aria-busy');
+    }
+  }
+
+  fxRefreshBtn.addEventListener('click', refreshFxRate);
+
+  /* ---------- Teclado físico para la calculadora ---------- */
+  document.addEventListener('keydown', (event) => {
+    if (activeMode !== 'calc' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key;
+    const target = event.target;
+    const interactive = target && target.closest
+      ? target.closest('button, a, input, select, textarea, [role="tab"], [contenteditable="true"]')
+      : null;
+    if (interactive) {
+      const isCalcButton = Boolean(interactive.closest('#calcKeys'));
+      const activatesButton = key === 'Enter' || key === ' ' || key === 'Spacebar';
+      if (!isCalcButton || activatesButton) return;
+    }
+
+    let id = null;
+    if (/^[0-9]$/.test(key)) id = 'k-' + key;
+    else if (key === '.' || key === ',') id = 'k-decimal';
+    else if (key === '+') id = 'k-add';
+    else if (key === '-') id = 'k-sub';
+    else if (key === '*' || key === 'x' || key === 'X') id = 'k-mul';
+    else if (key === '/') id = 'k-div';
+    else if (key === '%') id = 'k-percent';
+    else if (key === 'Enter' || key === '=') id = 'k-equals';
+    else if (key === 'Backspace') id = 'k-back';
+    else if (key === 'Escape' || key === 'Delete') id = 'k-clear';
+    else return;
+
+    const button = document.getElementById(id);
+    if (!button) return;
+    event.preventDefault();
+    flashButton(button);
+    handleCalcAction(button.dataset);
+  });
+
+  /* ---------- Inicio ---------- */
+  buildMoneyList($('#billsList'), BILLS, 'bill');
+  buildMoneyList($('#coinsList'), COINS, 'coin');
+  loadCounts();
+  renderAll();
+  copyTotalBtn.addEventListener('click', copyTotal);
+  clearCountsBtn.addEventListener('click', clearAllCounts);
+
+  loadFx();
+  renderFxDirection();
+
+  window.addEventListener('resize', () => {
+    if (activeMode === 'calc') fitCalcResult();
+    else if (activeMode === 'count') fitTotal();
+    else fitFxResult();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      if (activeMode === 'calc') fitCalcResult();
+      else if (activeMode === 'count') fitTotal();
+      else fitFxResult();
+    }, 160);
+  });
+
+  renderCalc();
+  requestAnimationFrame(() => fitCalcResult());
+})();
+
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Build outputs
+build/
+*.apk
+*.idsig
+
+# Local toolchain files
+tools/android-34.jar
+tools/node_modules/
+
+# Signing material (kept private)
+keystore/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
